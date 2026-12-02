@@ -296,3 +296,47 @@ $$E_{diff}(\theta, \phi) = \frac{E_1(\theta, \phi)}{\max(|E'_2(\theta, \phi)|, 1
 - `pattern_metrics(pattern, phi=None, component='e_co', levels_db=(3.0,))` evaluates every metric in `METRIC_NAMES` over the selected φ cuts and all frequencies, as arrays shaped (n_frequency, n_phi) with NaN where a metric does not exist. `cut_metrics(pattern, frequency, phi)` does one cut.
 
 Values are taken from the pattern as given, so apply normalization or processing first if the numbers should reflect it.
+
+## Group Delay
+
+`group_delay(pattern, component='e_co')` returns τ = −(1/2π) dΦ/df in seconds at every sample, shaped (frequency, θ, φ), with Φ the phase unwrapped along frequency and the derivative taken with second-order differences (one-sided at the band edges; uneven frequency steps are handled). Two or more frequencies are needed.
+
+Unwrapping assumes the phase changes by less than π between neighbouring frequencies, so a frequency step Δf resolves delays below 1/(2Δf) (1 ns at 500 MHz steps). Reference the phase to the antenna (e.g. `translate` to the phase centre) before reading group delay; any delay left in the phase reference appears in the absolute value, which is why group delay is usually read as a variation across angle or band.
+
+## Directivity and Radiation Efficiency against Frequency
+
+`peak_directivity(pattern)` is `calculate_directivity(..., component='total')` at every frequency (dBi). `peak_gain_total(pattern)` is the largest |E_θ|² + |E_φ|² in dB. `radiation_efficiency(pattern)` is their ratio as a fraction: peak gain over peak directivity. It is meaningful only when the field magnitudes are calibrated as gain (20 log₁₀|E| in dBi).
+
+## Reflector Feed Efficiencies
+
+`feed_efficiencies(pattern, half_angle)` evaluates a feed for a paraboloid whose rim subtends `half_angle` (θ₀, degrees) at the focus, with the feed's boresight (θ = 0) pointing at the vertex. It returns a `FeedEfficiency` with one value per frequency (fractions) for:
+
+| Term | Definition |
+|---|---|
+| spillover | P(θ ≤ θ₀) / P |
+| polarization | P_co(θ ≤ θ₀) / P(θ ≤ θ₀) |
+| taper | cot²(θ₀/2)/π · (∫∫ abs(E_co) tan(θ/2) dθ dφ)² / ∫∫_{θ≤θ₀} abs(E_co)² sin θ dθ dφ |
+| phase | abs(∫∫ E_co tan(θ/2) dθ dφ)² / (∫∫ abs(E_co) tan(θ/2) dθ dφ)² |
+| aperture | spillover · polarization · taper · phase = cot²(θ₀/2)/π · abs(∫∫ E_co tan(θ/2) dθ dφ)² / P |
+
+with P the total radiated power over the whole sphere, E_co the Ludwig-3 co-polar field as assigned, and the cone integrals over θ ≤ θ₀. This is the aperture-integration result for a paraboloid (Silver; Kildal). A cos^n feed (gain 2(n+1) cos^n θ) reproduces Balanis's curves: n = 2 gives 0.83 at θ₀ ≈ 66°.
+
+Notes:
+
+- The cone integral is truncated at θ₀ exactly, with the field linearly interpolated there, so the result does not depend on whether θ₀ falls on a sample.
+- The phase efficiency is taken about the pattern's phase reference: move the pattern to its phase centre first.
+- `full_sphere` is False when the samples do not cover the sphere; power outside them is then not counted, and spillover is optimistic.
+- Blockage, surface error, reflector losses and the feed's own radiation efficiency are not included.
+
+## Coverage Regions and Statistics
+
+A coverage region is a set of directions:
+
+- `ConeRegion(theta, phi, half_angle)`: within `half_angle` of a direction.
+- `BoxRegion(theta_min, theta_max, phi_min, phi_max)`: in sided angles; `phi_min > phi_max` wraps through 0°.
+- `UVPolygonRegion(vertices)`: inside a polygon in sine space (u = sin θ cos φ, v = sin θ sin φ) on the front hemisphere.
+
+`region_to_dict` / `region_from_dict` serialize them. Statistics are weighted by solid angle on the pattern's sided grid (`sided_sphere`, `solid_angle_weights`), so dense sampling near the pole does not over-count it. A sample on or inside the region's edge carries its whole quadrature cell, so a region is resolved to about half a grid step at its rim.
+
+- `coverage_statistics(pattern, region, component='e_co', threshold=None)` returns, per frequency, the region's minimum, maximum and mean gain (the mean of linear power, in dB), its sampled solid angle, and the fraction of it at or above `threshold`. `component` may also be `'total'`.
+- `gain_ccdf(pattern, region, frequency, component)` returns the coverage curve at one frequency: gain levels (ascending) and the fraction of the region at or above each.

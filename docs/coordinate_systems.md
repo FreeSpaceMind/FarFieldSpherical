@@ -116,3 +116,15 @@ After splitting, each sphere independently covers the $\phi \in [0°, 180°]$ ra
 ### Important Implementation Note
 
 The `transform_coordinates` function includes a guard condition that checks $\max(\phi) > 185°$ before performing sided-to-central conversion. This prevents the conversion from being applied to dual-sphere data that has not yet been split, which would produce incorrect results.
+
+## Map Projections
+
+`farfield_spherical.projections` maps directions (unit vector (sin θ cos φ, sin θ sin φ, cos θ), boresight +z) onto display coordinates:
+
+| Projection | Coordinates |
+|---|---|
+| `theta_phi` | φ across, θ up (no resampling) |
+| `uv` | u = sin θ cos φ, v = sin θ sin φ; front hemisphere |
+| `azel` | azimuth over elevation: el = asin(sin θ sin φ), az = atan2(sin θ cos φ, cos θ); boresight at az = el = 0, φ = 0 along azimuth, φ = 90° along elevation |
+
+`theta_phi_to_uv`, `uv_to_theta_phi`, `theta_phi_to_azel` and `azel_to_theta_phi` convert between them. `resample_to_projection(theta, phi, values, projection, n, method)` interpolates values on a sided θ-φ grid onto a regular grid of the projection (periodic in φ; directions outside the sampled θ range are NaN). Use `method='nearest'` for phase, which wraps.

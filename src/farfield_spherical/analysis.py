@@ -526,3 +526,33 @@ def detect_coordinate_format(pattern) -> str:
     if theta_min < -0.5:
         return 'central'
     return 'sided'
+
+def group_delay(pattern, component: str = 'e_co') -> np.ndarray:
+    """
+    Group delay of a field component, in seconds, at every sample.
+
+        tau(f, theta, phi) = -(1 / 2 pi) d Phi / d f
+
+    with Phi the phase in radians unwrapped along frequency. The derivative
+    uses second-order differences (one-sided at the band edges) and handles
+    unevenly spaced frequencies. The absolute value includes whatever delay
+    the measurement reference adds, so group delay is usually read as a
+    variation across angle or frequency rather than as an absolute.
+
+    Args:
+        pattern: FarFieldSpherical object with at least two frequencies
+        component: 'e_co', 'e_cx', 'e_theta' or 'e_phi'
+
+    Returns:
+        np.ndarray shaped (frequency, theta, phi)
+    """
+    freqs = np.asarray(pattern.frequencies, dtype=float)
+    if freqs.size < 2:
+        raise ValueError("Group delay needs at least two frequencies")
+    if component not in ('e_co', 'e_cx', 'e_theta', 'e_phi'):
+        raise ValueError(f"Unknown component {component!r}")
+    phase = np.unwrap(np.angle(np.asarray(pattern.data[component].values)), axis=0)
+    order = np.argsort(freqs)
+    slope = np.empty_like(phase)
+    slope[order] = np.gradient(phase[order], freqs[order], axis=0)
+    return -slope / (2 * np.pi)

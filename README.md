@@ -27,7 +27,11 @@ A Python library for working with antenna far-field patterns in spherical coordi
 - **Analysis Tools**:
   - Phase center calculation
   - Axial ratio computation
-  - Directivity calculation
+  - Directivity calculation, and directivity and radiation efficiency against frequency
+  - Reflector feed efficiencies (spillover, polarization, taper, phase, aperture)
+  - Coverage regions (cone, θ/φ box, u-v polygon) with solid-angle-weighted gain statistics and coverage curves
+  - Group delay from the phase across frequency
+  - Map projections (θ-φ, u-v, az/el) for display
   - Gain and phase extraction
 - **Pattern Arithmetic**: Average and difference multiple patterns
 - **Spherical Wave Expansion**: Calculate spherical mode coefficients from far-field data

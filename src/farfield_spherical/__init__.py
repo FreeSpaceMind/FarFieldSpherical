@@ -49,6 +49,16 @@ from .analysis import (
     detect_coordinate_format
 )
 
+from .analysis import group_delay
+from .sphere import SidedSphere, sided_sphere, solid_angle_weights
+from .efficiency import (FeedEfficiency, EFFICIENCY_NAMES, feed_efficiencies, peak_directivity,
+                         peak_gain_total, radiation_efficiency)
+from .coverage import (ConeRegion, BoxRegion, UVPolygonRegion, CoverageStats, REGION_TYPES,
+                       coverage_statistics, gain_ccdf, region_from_dict, region_to_dict)
+from .projections import (PROJECTIONS, azel_to_theta_phi, projected_coordinates,
+                          resample_to_projection, theta_phi_to_azel, theta_phi_to_uv,
+                          uv_to_theta_phi)
+
 # Feed cross-polarization metrics
 from .crosspol import (
     integrated_xpd,
@@ -93,6 +103,13 @@ from .package_functions import (
 )
 
 __all__ = [
+    'group_delay', 'SidedSphere', 'sided_sphere', 'solid_angle_weights',
+    'FeedEfficiency', 'EFFICIENCY_NAMES', 'feed_efficiencies', 'peak_directivity',
+    'peak_gain_total', 'radiation_efficiency',
+    'ConeRegion', 'BoxRegion', 'UVPolygonRegion', 'CoverageStats', 'REGION_TYPES',
+    'coverage_statistics', 'gain_ccdf', 'region_from_dict', 'region_to_dict',
+    'PROJECTIONS', 'azel_to_theta_phi', 'projected_coordinates', 'resample_to_projection',
+    'theta_phi_to_azel', 'theta_phi_to_uv', 'uv_to_theta_phi',
     'CutMetrics', 'Beamwidth', 'METRIC_NAMES', 'analyze_cut', 'beamwidth_at', 'value_at',
     'boresight_xpd', 'pattern_metrics', 'cut_metrics',
     'FarFieldSpherical',
