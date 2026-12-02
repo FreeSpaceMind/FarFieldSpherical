@@ -196,4 +196,14 @@ class TestProjections:
         assert np.nanmax(np.abs(grid[inside] - (uu + 2 * vv)[inside])) < 0.01
         assert np.isnan(grid[0, 0])                       # outside the unit circle
         x, y, grid, *_ = resample_to_projection(THETA, PHI, th, 'azel', n=91)
-        assert grid.shape == (91, 181)
+        assert grid.shape == (91, 91) and (x[0], x[-1], y[0], y[-1]) == (-180, 180, -90, 90)
+
+    def test_extent_follows_the_data_or_the_caller(self):
+        from farfield_spherical import data_extent, resample_to_projection
+
+        assert data_extent(np.arange(0, 10.01, 0.5), 'azel') == (-10.0, 10.0, -10.0, 10.0)
+        assert data_extent(np.arange(0, 30.01, 0.5), 'uv')[1] == pytest.approx(0.5)
+        th, ph = np.meshgrid(THETA, PHI, indexing='ij')
+        x, y, grid, *_ = resample_to_projection(THETA, PHI, th, 'uv', n=51,
+                                                extent=(-0.01, 0.01, -0.01, 0.01))
+        assert x[0] == -0.01 and np.nanmax(grid) < 1.0           # all within a degree

@@ -55,13 +55,32 @@ def azel_to_theta_phi(az_deg, el_deg):
     return theta, np.mod(np.degrees(np.arctan2(y, x)), 360.0)
 
 
+def data_extent(theta_deg, projection: str):
+    """
+    The part of a projection a pattern sampled to ``max(theta)`` can fill:
+    (x0, x1, y0, y1). A pattern measured to 10 degrees fills a small square,
+    so resampling there keeps a narrow beam sharp.
+    """
+    top = float(np.max(theta_deg))
+    if projection == 'uv':
+        r = 1.0 if top >= 90.0 else float(np.sin(np.deg2rad(top)))
+        return (-r, r, -r, r)
+    if projection == 'azel':
+        a = min(top, 180.0)
+        return (-a, a, -min(top, 90.0), min(top, 90.0))
+    raise ValueError(f"No extent for projection {projection!r}")
+
+
 def resample_to_projection(theta_deg, phi_deg, values, projection: str, n: int = 241,
-                           method: str = 'linear'):
+                           method: str = 'linear', extent=None):
     """
     ``values`` (theta, phi) on a sided grid as a regular grid in ``projection``.
 
     Returns (x, y, grid, x_label, y_label) with ``grid`` shaped (len(y), len(x)).
     ``method`` is 'linear' or 'nearest' (use nearest for phase, which wraps).
+    ``extent`` (x0, x1, y0, y1) is the window to resample, ``n`` points
+    across each side; by default the part the data fills (``data_extent``),
+    so a viewer can resample just what is on screen when zoomed.
     """
     from scipy.interpolate import RegularGridInterpolator
 
@@ -76,19 +95,18 @@ def resample_to_projection(theta_deg, phi_deg, values, projection: str, n: int =
     vals_ext = np.concatenate([values[:, -1:], values, values[:, :1]], axis=1)
     interp = RegularGridInterpolator((theta, phi_ext), vals_ext, method=method,
                                      bounds_error=False, fill_value=np.nan)
-    if projection == 'uv':
-        x = y = np.linspace(-1.0, 1.0, n)
-        uu, vv = np.meshgrid(x, y)
-        t, p = uv_to_theta_phi(uu, vv)
-        labels = ('u = sin θ cos φ', 'v = sin θ sin φ')
-    elif projection == 'azel':
-        x = np.linspace(-180.0, 180.0, 2 * n - 1)
-        y = np.linspace(-90.0, 90.0, n)
-        aa, ee = np.meshgrid(x, y)
-        t, p = azel_to_theta_phi(aa, ee)
-        labels = ('Azimuth (degrees)', 'Elevation (degrees)')
-    else:
+    if projection not in ('uv', 'azel'):
         raise ValueError(f"Unknown projection {projection!r}; choose from {list(PROJECTIONS)}")
+    x0, x1, y0, y1 = extent if extent is not None else data_extent(theta, projection)
+    x = np.linspace(x0, x1, n)
+    y = np.linspace(y0, y1, n)
+    xx, yy = np.meshgrid(x, y)
+    if projection == 'uv':
+        t, p = uv_to_theta_phi(xx, yy)
+        labels = ('u = sin θ cos φ', 'v = sin θ sin φ')
+    else:
+        t, p = azel_to_theta_phi(xx, yy)
+        labels = ('Azimuth (degrees)', 'Elevation (degrees)')
     points = np.column_stack([t.ravel(), p.ravel()])
     ok = np.isfinite(points).all(axis=1)
     grid = np.full(points.shape[0], np.nan)

@@ -50,12 +50,15 @@ from .analysis import (
 )
 
 from .analysis import group_delay
+from .beam import (BeamPointing, ContourXPD, MainBeamEfficiency, angle_between, beam_squint,
+                   main_beam_efficiency, peak_direction, pointing_error, xpd_within_contour)
 from .sphere import SidedSphere, sided_sphere, solid_angle_weights
-from .efficiency import (FeedEfficiency, EFFICIENCY_NAMES, feed_efficiencies, peak_directivity,
+from .efficiency import (FeedEfficiency, EFFICIENCY_NAMES, aperture_efficiency, feed_efficiencies,
+                         peak_directivity,
                          peak_gain_total, radiation_efficiency)
 from .coverage import (ConeRegion, BoxRegion, UVPolygonRegion, CoverageStats, REGION_TYPES,
                        coverage_statistics, gain_ccdf, region_from_dict, region_to_dict)
-from .projections import (PROJECTIONS, azel_to_theta_phi, projected_coordinates,
+from .projections import (PROJECTIONS, azel_to_theta_phi, data_extent, projected_coordinates,
                           resample_to_projection, theta_phi_to_azel, theta_phi_to_uv,
                           uv_to_theta_phi)
 
@@ -103,6 +106,9 @@ from .package_functions import (
 )
 
 __all__ = [
+    'BeamPointing', 'ContourXPD', 'MainBeamEfficiency', 'angle_between', 'beam_squint',
+    'main_beam_efficiency', 'peak_direction', 'pointing_error', 'xpd_within_contour',
+    'aperture_efficiency', 'data_extent',
     'group_delay', 'SidedSphere', 'sided_sphere', 'solid_angle_weights',
     'FeedEfficiency', 'EFFICIENCY_NAMES', 'feed_efficiencies', 'peak_directivity',
     'peak_gain_total', 'radiation_efficiency',

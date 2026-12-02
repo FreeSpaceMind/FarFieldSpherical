@@ -340,3 +340,17 @@ A coverage region is a set of directions:
 
 - `coverage_statistics(pattern, region, component='e_co', threshold=None)` returns, per frequency, the region's minimum, maximum and mean gain (the mean of linear power, in dB), its sampled solid angle, and the fraction of it at or above `threshold`. `component` may also be `'total'`.
 - `gain_ccdf(pattern, region, frequency, component)` returns the coverage curve at one frequency: gain levels (ascending) and the fraction of the region at or above each.
+
+## Beam Pointing, Polarization and Main-Beam Efficiency
+
+The `beam` module works on the whole sphere of samples, so it suits any antenna and in particular high-gain reflectors whose beam is not at θ = 0.
+
+- `peak_direction(pattern, component='e_co', refine=True)` returns a `BeamPointing` with the beam's θ, φ, azimuth and elevation (azimuth over elevation, see Map Projections) and the grid peak in dB, per frequency. The grid peak is refined by a least-squares quadratic fit of the gain in dB over the samples within 3 dB of the peak (6 dB if too few), in the plane tangent to the sphere at the grid peak; `refined` says where the fit was used. A Gaussian beam steered to θ = 3.3° on a 1° grid is located to within 0.02°.
+- `pointing_error(pattern, theta=0, phi=0, component='e_co')`: the angle between the beam and the target direction, per frequency.
+- `beam_squint(pattern_a, pattern_b, component='e_co')`: the angle between two patterns' beams at the first one's frequencies (the second at its nearest frequency), e.g. the RHCP-fed and LHCP-fed measurements of an offset reflector.
+- `xpd_within_contour(pattern, level_db=1.0)` returns a `ContourXPD`: over the samples where the co-polar gain is within `level_db` of its peak, the worst XPD (co minus cross, dB), the highest cross-polar level relative to the co-polar peak, and the number of samples, per frequency.
+- `main_beam_efficiency(pattern, half_angle=None, component='total')` returns a `MainBeamEfficiency`: the fraction of the total radiated power inside a cone about the beam axis. With `half_angle=None` the cone runs to the first null of the solid-angle-weighted mean power in rings about the axis (an Airy pattern gives the expected 83.8 %); otherwise to the given half-angle. `full_sphere` is False when the samples do not cover the sphere, so the total is only what was sampled.
+
+## Aperture Efficiency of an Aperture Antenna
+
+`aperture_efficiency(pattern, diameter, component='total')` is G / (πD/λ)² per frequency: the peak gain over the gain of a uniformly illuminated circular aperture of the given diameter in metres. It is the figure for a reflector's (or any aperture antenna's) own pattern and includes every loss the pattern contains, so it needs field magnitudes calibrated as gain; on directivity-normalized data it is the aperture's directivity efficiency. Compare `feed_efficiencies`, which predicts the aperture efficiency of a prime-focus paraboloid from its feed's pattern.

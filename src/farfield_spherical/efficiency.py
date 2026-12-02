@@ -59,6 +59,35 @@ def radiation_efficiency(pattern) -> np.ndarray:
     return 10.0 ** ((peak_gain_total(pattern) - peak_directivity(pattern)) / 10.0)
 
 
+def aperture_efficiency(pattern, diameter: float, component: str = 'total') -> np.ndarray:
+    """
+    Aperture efficiency of an antenna with a circular aperture of
+    ``diameter`` metres, from its far-field pattern, per frequency:
+
+        eta = G / (pi D / lambda)^2
+
+    with G the peak gain (linear) of ``component`` ('total' for the whole
+    field, or 'e_co'). This is the figure for a reflector's (or any
+    aperture antenna's) measured or simulated pattern, and needs field
+    magnitudes calibrated as gain. It includes every loss the pattern
+    contains (spillover, blockage, surface error, ohmic loss if measured);
+    for directivity-normalized data it is the aperture's directivity
+    efficiency instead.
+    """
+    from .utilities import lightspeed
+
+    diameter = float(diameter)
+    if diameter <= 0:
+        raise ValueError("The aperture diameter must be positive")
+    if component == 'total':
+        power = (np.abs(pattern.data.e_theta.values) ** 2 + np.abs(pattern.data.e_phi.values) ** 2)
+    else:
+        power = np.abs(pattern.data[component].values) ** 2
+    peak = power.reshape(power.shape[0], -1).max(axis=1)
+    wavelength = lightspeed / np.asarray(pattern.frequencies, dtype=float)
+    return peak / (np.pi * diameter / wavelength) ** 2
+
+
 @dataclass
 class FeedEfficiency:
     frequencies: np.ndarray
